@@ -185,10 +185,16 @@ public class PluginModeHandler implements ScrollViewSet {
     }
     
     private void handlePageCount(final int pageCount) {
+        final int previousPages = macroDevice.getRemotePages();
+        final boolean wasInMacroMode = inMacroMode.get();
         this.macroDevice.setRemotePages(Math.max(pageCount, 0));
         evaluateMacroMode(
             cursorDevice.isPlugin().get(), cursorDevice.isRemoteControlsSectionVisible().get(),
             cursorDevice.hasLayers().get(), cursorDevice.name().get());
+        // The page count changed and macro mode stayed on. Queue an update with the new count.
+        if (wasInMacroMode && inMacroMode.get() && macroDevice.getRemotePages() != previousPages) {
+            mainHandler.markUpdateRequired(FocusSource.PLUGIN);
+        }
     }
     
     private void setDeviceRemotesVisible(final DeviceState state, final boolean remotesVisible) {
