@@ -81,7 +81,8 @@ public class PluginModeHandler implements ScrollViewSet {
         cursorDevice.exists().addValueObserver(cursorDeviceState::setExists);
         cursorDevice.isEnabled().addValueObserver(cursorDeviceState::setEnabled);
         cursorDevice.addDirectParameterIdObserver(this::applyParameterIds);
-        cursorDevice.addDirectParameterNameObserver(13, this::handleIncomingParameterNames);
+        // Ask for more than fits. RotoParameter shortens the name for the display.
+        cursorDevice.addDirectParameterNameObserver(64, this::handleIncomingParameterNames);
         
         cursorDevice.isPlugin().addValueObserver(isPlugin -> {
             if (activeParameterSet != null) {

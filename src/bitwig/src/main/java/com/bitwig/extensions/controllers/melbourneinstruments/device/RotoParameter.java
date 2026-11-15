@@ -3,6 +3,7 @@ package com.bitwig.extensions.controllers.melbourneinstruments.device;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.bitwig.extensions.controllers.melbourneinstruments.NameFit;
 import com.bitwig.extensions.controllers.melbourneinstruments.StringUtil;
 
 public class RotoParameter {
@@ -42,7 +43,7 @@ public class RotoParameter {
     }
     
     public void setName(final String name) {
-        this.sysExName = StringUtil.nameToSysEx(name);
+        this.sysExName = StringUtil.nameToSysEx(NameFit.fit(name));
         this.name = name;
     }
     
