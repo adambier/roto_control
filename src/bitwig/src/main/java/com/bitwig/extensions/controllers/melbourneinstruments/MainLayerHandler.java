@@ -153,7 +153,7 @@ public class MainLayerHandler {
         final RotoButton[] buttons = hwElements.getButtons();
         final RotoKnob[] knobs = hwElements.getKnobs();
         
-        pluginModeHandler = new PluginModeHandler(this, midiProcessor, viewControl);
+        pluginModeHandler = new PluginModeHandler(this, midiProcessor, viewControl, host);
         pluginModeHandler.getInMacroMode().addValueObserver(this::handleMacroMode);
         
         final MacroDevice macroDevice = pluginModeHandler.getMacroDevice();

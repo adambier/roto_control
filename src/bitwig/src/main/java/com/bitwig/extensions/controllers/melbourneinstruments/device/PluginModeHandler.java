@@ -7,12 +7,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.Device;
 import com.bitwig.extension.controller.api.DeviceBank;
 import com.bitwig.extension.controller.api.DirectParameterValueDisplayObserver;
 import com.bitwig.extension.controller.api.PinnableCursorDevice;
 import com.bitwig.extension.controller.api.RemoteControl;
+import com.bitwig.extension.controller.api.SettableBooleanValue;
 import com.bitwig.extension.controller.api.SettableRangedValue;
 import com.bitwig.extensions.controllers.melbourneinstruments.MainLayerHandler;
 import com.bitwig.extensions.controllers.melbourneinstruments.MidiProcessor;
@@ -51,9 +53,11 @@ public class PluginModeHandler implements ScrollViewSet {
     private final DirectParameterValueDisplayObserver paramValueObserver;
     private final MacroDevice macroDevice;
     //private final MacroDevice trackDevice;
+    private final SettableBooleanValue showRemotes;
+    private long lastSelectionChange;
     
     public PluginModeHandler(final MainLayerHandler mainHandler, final MidiProcessor midiProcessor,
-        final RotoViewControl viewControl) {
+        final RotoViewControl viewControl, final ControllerHost host) {
         this.mainHandler = mainHandler;
         this.cursorDevice = viewControl.getCursorDevice();
         this.macroDevice = new MacroDevice(viewControl.getDeviceRemotes());
@@ -110,6 +114,23 @@ public class PluginModeHandler implements ScrollViewSet {
         
         bindMarcoDevice(macroDevice, remotes);
         
+        // The ROTO shows a plugin's remote control pages only while its remote controls panel is open.
+        showRemotes = host.getPreferences()
+            .getBooleanSetting("Show remote controls when a plugin is selected", "Plugins", false);
+        // Open the panel only on these events so that it can still be closed by hand.
+        showRemotes.addValueObserver(on -> selectionChanged());
+        cursorDevice.exists().addValueObserver(exists -> selectionChanged());
+        cursorDevice.name().addValueObserver(name -> selectionChanged());
+        cursorDevice.isPlugin().addValueObserver(isPlugin -> selectionChanged());
+        cursorDevice.position().addValueObserver(pos -> selectionChanged());
+        viewControl.getCursorTrack().position().addValueObserver(pos -> selectionChanged());
+        // Bitwig seems to report the closed panel after the new device. Look again when it does.
+        cursorDevice.isRemoteControlsSectionVisible().addValueObserver(visible -> {
+            if (!visible && System.nanoTime() - lastSelectionChange < 500_000_000L) {
+                showRemotesIfWanted();
+            }
+        });
+        
         cursorDevice.addDirectParameterNormalizedValueObserver(this::handleParameterValueChanged);
         paramValueObserver = cursorDevice.addDirectParameterValueDisplayObserver(13, this::handValueDisplayChanged);
     }
@@ -132,6 +153,18 @@ public class PluginModeHandler implements ScrollViewSet {
             remoteParam.exists().addValueObserver(exists -> setParamExists(rotoParameter, exists));
             remoteParam.discreteValueCount().addValueObserver(steps -> setParamSteps(rotoParameter, steps));
             remoteParam.getOrigin().addValueObserver(origin -> setOrigin(rotoParameter, origin));
+        }
+    }
+    
+    private void selectionChanged() {
+        lastSelectionChange = System.nanoTime();
+        showRemotesIfWanted();
+    }
+    
+    private void showRemotesIfWanted() {
+        if (showRemotes.get() && cursorDevice.exists().get() && cursorDevice.isPlugin().get()
+            && !cursorDevice.isRemoteControlsSectionVisible().get()) {
+            cursorDevice.isRemoteControlsSectionVisible().set(true);
         }
     }
     
