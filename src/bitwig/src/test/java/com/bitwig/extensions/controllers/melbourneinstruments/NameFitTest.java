@@ -119,7 +119,8 @@ class NameFitTest {
         final String table;
         try (InputStream in = NameFitTest.class.getResourceAsStream("/name-fit-examples.tsv")) {
             assertNotNull(in);
-            table = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            // Git on Windows may check the file out with CRLF line endings.
+            table = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         }
         int rows = 0;
         for (final String line : table.split("\n")) {
